@@ -18,9 +18,12 @@ def scan_port(host, port, timeout=1.0):
         sock.close()
 
 
-def scan_range(host, start, end, workers=100):
+def scan_range(host, start, end, workers=None):
     open_ports = []
     total = end - start + 1
+
+    if workers is None:
+        workers = min(1000, total)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
@@ -34,10 +37,10 @@ def scan_range(host, start, end, workers=100):
             done += 1
             if is_open:
                 open_ports.append(port)
-                print(f"[+] {port}/tcp open")
+                print(f"\r[+] {port}/tcp open".ljust(30))
             # cheap progress every 50 ports
             if done % 50 == 0 or done == total:
-                print(f"    scanned {done}/{total}", end="\r")
+                print(f"    scanned {done}/{total}".ljust(30), end="\r")
 
     print()  # clear the progress line
     return sorted(open_ports)
@@ -49,8 +52,13 @@ def main():
         sys.exit(1)
 
     host = sys.argv[1]
-    start = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-    end = int(sys.argv[3]) if len(sys.argv) > 3 else 1024
+
+    try:
+        start = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+        end = int(sys.argv[3]) if len(sys.argv) > 3 else 65535
+    except ValueError:
+        print("Bad port range.")
+        sys.exit(1)
 
     if start > end or start < 1 or end > 65535:
         print("Bad port range.")
